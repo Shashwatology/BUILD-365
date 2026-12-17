@@ -1,0 +1,446 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kaali Peeli • Mumbai at dusk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101522;color:#fff;font:14px Arial,sans-serif;overflow:hidden;user-select:none}#screen{display:block;touch-action:none}#ui{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0c102058,transparent 24%,transparent 66%,#050716b0);text-shadow:0 2px 6px #131324}button,input,a,#mini{pointer-events:auto;cursor:pointer;color:inherit}button,input{font:inherit;font-weight:bold;border:1px solid #ffffff30;background:#121728cc;padding:12px 16px;border-radius:22px}button:hover,.gold{background:#ffc351;color:#181423}header,footer{position:absolute;left:3%;right:3%;display:flex;align-items:center;gap:10px}header{top:4%}footer{bottom:6%;align-items:end}b,small{letter-spacing:2px;font-size:11px;font-weight:bold;color:#ffcc69}h1{font-size:clamp(20px,2vw,34px);margin:6px 0 0;letter-spacing:-1px}.grow{flex:1}#mini{height:clamp(100px,20vh,210px);border-radius:50%;border:3px solid #ffffff90;box-shadow:0 4px 25px #08032180}#speed{font:bold italic 64px Arial;letter-spacing:-4px}#hint{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);text-align:center;line-height:2}#credit{position:absolute;bottom:10px;left:3%;font-size:11px}dialog{width:850px;max-width:97%;background:#111926;color:white;border:1px solid #ffffff44;border-radius:20px;padding:20px;max-height:96vh}dialog::backdrop{background:#050914ac}#atlas{width:34%;cursor:crosshair;align-self:start;border-radius:12px}#results{display:grid;gap:5px;max-height:36vh;overflow:auto}#results button{text-align:left;border-radius:9px;font-weight:normal}input{width:100%;margin:15px 0;cursor:text}p{color:#c6d2e3;line-height:1.5}#labels div{position:absolute;transform:translate(-50%,-100%);background:#101828e8;padding:6px 10px;border-radius:5px;border-bottom:2px solid #ffc351;white-space:nowrap;font-size:13px}#load{position:absolute;inset:0;background:#121728;display:grid;place-items:center;font-size:24px;z-index:9}#touch{display:none}#badge{position:absolute;bottom:11px;right:3%;font-size:11px}
+@media(max-width:830px),(pointer:coarse){#hint,#badge,header button:nth-of-type(2){display:none}header{flex-wrap:wrap;gap:4px}header div{width:100%}button{padding:9px 11px}#touch{display:flex;position:absolute;bottom:10%;left:50%;transform:translateX(-50%);gap:4px}#speed{font-size:36px}footer{bottom:18%}#mini{height:98px}#credit{font-size:10px}}
+</style>
+<div id=load>KAALI PEELI　 /　 Reading Mumbai…</div>
+<canvas id=screen></canvas><div id=ui>
+<header><div class=grow><b>KAALI PEELI　 /　 मुंबई</b><h1 id=road></h1></div><button id=cam>Camera · C</button><button id=tags>Places · L</button><button id=fly>Fly · G</button><button id=audio>Sound off</button><button id=mapBtn>Map · M</button><button class=gold id=drive>Drive ▶</button></header>
+<div id=labels></div>
+<footer><canvas id=mini width=400 height=400></canvas><div class=grow></div><div style="text-align:right"><small id=trip></small><div><span id=speed>0</span> <span id=unit>km/h</span></div><strong id=mode></strong></div></footer>
+<div id=hint>W / S　Speed　 ·　 A / D　Next turn　 ·　 Space　Cruise<br>Drag to look around　 ·　 H　Horn　 ·　 F　Photo mode</div>
+<div id=touch><button id=left>◀</button><button id=stop>Brake</button><button id=right>▶</button></div>
+<div id=badge>OSM geometry　 /　 Simulated streetscape & sound</div></div>
+<div id=credit><a href="https://www.openstreetmap.org/copyright" target=_blank>© OpenStreetMap contributors</a> · ODbL · Geofabrik　 <span id=coords></span></div>
+<dialog id=panel><button style="float:right" id=closeMap>Back ×</button><h1>Mumbai / मुंबई</h1><p>Tap the map or choose a stop to jump to its nearest mapped street.</p>
+<div style="display:flex;gap:16px"><canvas id=atlas width=600 height=1152></canvas><div style="flex:1;min-width:0"><b>27,746 MAP RECORDS</b><input id=query placeholder="Search shops, stations, landmarks…" maxlength=80><div id=results></div>
+<p>Guided drive follows mapped roads. Choose a turn before the junction. Cameras cycle through chase, bonnet and aerial. F hides controls. Esc returns.</p>
+<details><summary>Map data, limitations & credits</summary><p>Regional extract of Mumbai and surroundings. Coverage varies. Outlines, names and alignments come from OpenStreetMap via Geofabrik. Heights use 9,516 mapped values, 6,406 floor counts and 112,408 defaults. Widths, elevations, landmarks, windows, vehicles, people and sound are artistic approximations. Tunnels omitted. No navigation or live data. Some labels may be outdated.</p><p>Three.js MIT · Sky by <a href="https://polyhaven.com/a/qwantani_dusk_2_puresky">Poly Haven</a> CC0 · Afterglow original loop. <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> applies to the included geographic database.</p><button id=exportBtn>Export map database</button></details></div></div></dialog>
+<audio id=song loop ></audio>
+<script src="assets/three.js"></script><script src="assets/sky.js"></script><script src="assets/music.js"></script><script src="assets/map0.js"></script><script src="assets/map1.js"></script><script src="assets/map2.js"></script><script src="assets/map3.js"></script><script src="assets/map4.js"></script><script>
+const packed=mapParts.join(''),skyURL='data:image/jpeg;base64,'+skyImage;
+const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,pi=Math.PI,{sin,cos,atan2,hypot,min,max,round,abs,floor}=Math;
+$('song').src='data:audio/mpeg;base64,'+musicTrack;
+async function main(){
+const raw=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt(0))]),[B,R,P,A,W]=await new Response(raw.stream().pipeThrough(new DecompressionStream('gzip'))).json()
+$('exportBtn').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({license:'© OpenStreetMap contributors ODbL 1.0',projection:'x=(lon-72.84)*105300 z=(19-lat)*110700 metres',schema:'buildings h,source 2 height 1 levels 0 estimated,xz | ways type 0 local 1 major 2 rail 3 metro,width,bridge 1 tunnel -1,oneway,name,xz | points x,z,type,name,mr | areas 1 water 2 green 3 sand,xz | sea rings',buildings:B,ways:R,points:P,areas:A,sea:W})]));a.download='Mumbai-ODbL.json';a.click()}
+const renderer=new T.WebGLRenderer({canvas:$('screen'),antialias:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(61,1,.12,4500)
+function resize(){renderer.setPixelRatio(min(1.5,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}resize();window.onresize=resize
+scene.fog=new T.FogExp2(0xc5b5c1,.00185)
+const sun=new T.DirectionalLight(0xffd4ab,2);sun.position.set(-110,65,60);scene.add(sun,new T.HemisphereLight(0xffeeeb,0x857487,1.75))
+const skyTex=await new T.TextureLoader().loadAsync(skyURL);skyTex.colorSpace=T.SRGBColorSpace
+const sky=new T.Mesh(new T.SphereGeometry(3000,60,30),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false}));sky.rotation.y=-1.47;scene.add(sky)
+function canvas(w,h=w){let a=document.createElement('canvas');a.width=w;a.height=h;return a.getContext('2d')}
+function texture(c){let t=new T.CanvasTexture(c.canvas);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
+const base=canvas(2048,3932),scale=2048/25100,px=x=>(x+8800)*scale,pz=z=>(z+34300)*scale;
+function path(c,v){c.moveTo(v[0],v[1]);for(let i=2;i<v.length;i+=2)c.lineTo(v[i],v[i+1])}
+function paint(c,land,sea,green,sand){c.fillStyle=land;c.fillRect(-9000,-35000,26000,51000);c.fillStyle=sea;for(let rings of W){c.beginPath();for(let v of rings)path(c,v);c.fill('evenodd')}
+for(let [k,v] of A){c.fillStyle=[null,sea,green,sand][k];c.beginPath();path(c,v);c.fill()}}
+base.setTransform(scale,0,0,scale,px(0),pz(0));paint(base,'#283442','#101e31','#345247','#988773')
+const nodes=new Map(),tiles=new Map(),key=(x,z)=>x*100000+z,cell=(x,z)=>key(floor(x/250),floor(z/250))
+function put(k,t,i){if(!tiles.has(k))tiles.set(k,[[],[],[]]);tiles.get(k)[t].push(i)}
+B.forEach(([h,s,v],i)=>put(cell(v[0],v[1]),0,i));P.forEach(([x,z],i)=>put(cell(x,z),1,i))
+for(let i=0;i<R.length;i++){
+ let [t,w,b,o,n,v]=R[i];if(b<0)continue
+ base.strokeStyle=['#596271','#adb1bc','#756c78','#feb558'][t];base.lineWidth=[5,12,5,18][t];base.beginPath();path(base,v);base.stroke()
+ let seen=new Set()
+ for(let j=0;j<v.length-2;j+=2){
+ let x=v[j],z=v[j+1],dx=v[j+2]-x,dz=v[j+3]-z,l=hypot(dx,dz);if(!l)continue
+ let steps=Math.ceil(l/110);for(let a=0;a<=steps;a++)seen.add(cell(x+dx*a/steps,z+dz*a/steps))
+ if(t>=2)continue
+ for(let d of [1,-1]){let u=j+(d<0?2:0),k=key(v[u],v[u+1]);if(!nodes.has(k))nodes.set(k,{a:[],y:0});let node=nodes.get(k);if(b)node.y=n.includes('Sea Link')?14:6;if(d>0||!o)node.a.push([i,u,d])}
+ }for(let k of seen)put(k,2,i)
+}
+function near(x,z,r,t){let set=new Set();for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){let v=tiles.get(cell(x+a*250,z+b*250));if(v)for(let i of v[t])set.add(i)}return set}
+function edge(i,j,d=1){let [t,w,b,o,n,v]=R[i],x=v[j],z=v[j+1],u=j+2*d,X=v[u],Z=v[u+1],l=hypot(X-x,Z-z),a=atan2(X-x,Z-z),h=t===3?11:t===2?(b?6:.15):null
+return {i,j,d,x,z,X,Z,l,a,t,w,b,n,o,y:h??nodes.get(key(x,z))?.y??0,Y:h??nodes.get(key(X,Z))?.y??0}}
+function point(e,f,s=0){return new V(e.x+(e.X-e.x)*f+cos(e.a)*s,.14+e.y+(e.Y-e.y)*f,e.z+(e.Z-e.z)*f-sin(e.a)*s)}
+function edges(ids,x,z,r,fn){for(let i of ids){let v=R[i][5];for(let j=0;j<v.length-2;j+=2){if(min(v[j],v[j+2])>x+r||max(v[j],v[j+2])<x-r||min(v[j+1],v[j+3])>z+r||max(v[j+1],v[j+3])<z-r)continue
+let e=edge(i,j);if(e.l)fn(e)}}}
+function nearest(x,z){let best,dist=Infinity;for(let k of [1,4,14,50]){edges(near(x,z,k,2),x,z,k*250,e=>{if(e.t>1)return;let f=min(1,max(0,((x-e.x)*sin(e.a)+(z-e.z)*cos(e.a))/e.l)),p=point(e,f),d=hypot(x-p.x,z-p.z);if(d<dist){dist=d;best={e,f}}});if(dist<k*250)break}return best}
+const road=canvas(512,1024),fac=canvas(512,512)
+function noise(c,n){let img=c.getImageData(0,0,c.canvas.width,c.canvas.height);for(let i=0;i<img.data.length;i+=4){let k=(Math.random()-.5)*n;for(let j=0;j<3;j++)img.data[i+j]+=k}c.putImageData(img,0,0)}
+road.fillStyle='#4c4851';road.fillRect(0,0,512,1024);noise(road,47)
+for(let x of [12,497]){road.fillStyle='#e2c486';road.fillRect(x,0,4,1024)}
+for(let x of [128,256,384]){road.fillStyle='#d9d1ca';for(let y=0;y<1024;y+=512)road.fillRect(x,y,5,206)}
+for(let i=0;i<850;i++){road.fillStyle='rgba(237,199,188,.035)';road.fillRect(Math.random()*512,Math.random()*1024,Math.random()*42,2)}
+fac.fillStyle='#dfd6d2';fac.fillRect(0,0,512,512)
+for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=128){
+ fac.fillStyle='#928890';fac.fillRect(x,y,128,9);fac.fillStyle=Math.random()<.27?'#ffcd87':'#454351';fac.fillRect(x+14,y+22,86,72)
+ fac.fillStyle='#afa5a1';fac.fillRect(x+57,y+22,4,72);fac.fillRect(x+12,y+55,90,3);fac.fillStyle='#f2ede0';fac.fillRect(x+69,y+85,40,23);fac.fillStyle='#665f63';fac.fillRect(x+74,y+89,28,14)
+ for(let l=0;l<5;l++)fac.fillRect(x+6,y+77+l*6,60,2)
+}noise(fac,20)
+const cube=new T.BoxGeometry(),mat=new T.MeshLambertMaterial(),rm=new T.MeshBasicMaterial({map:texture(road),side:T.DoubleSide}),fm=new T.MeshLambertMaterial({map:texture(fac),side:T.DoubleSide,vertexColors:true}),solid=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
+let group,parts,quads,wall,roof,local,people=[],traffic=[],pins=[],cx,cz
+function batch(){return {p:[],uv:[],c:[]}}
+function poly(b,v,u,col){let color=new T.Color(col);for(let i of (v.length===4?[0,1,2,0,2,3]:[0,1,2])){b.p.push(...v[i]);b.c.push(color.r,color.g,color.b);if(u)b.uv.push(...u[i])}}
+function finish(b,m){if(!b.p.length)return;let g=new T.BufferGeometry();for(let [k,v,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])if(v.length)g.setAttribute(k,new T.Float32BufferAttribute(v,n));g.computeVertexNormals();group.add(new T.Mesh(g,m))}
+function box(x,y,z,w,h,l,c,a=0){let o=new T.Object3D();o.position.set(x,y,z);o.rotation.y=a;o.scale.set(w,h,l);o.updateMatrix();parts.push([o.matrix,c])}
+function beam(a,b,w,c,d=w){let o=new T.Object3D();o.position.lerpVectors(a,b,.5);o.lookAt(b);o.scale.set(w,d,a.distanceTo(b));o.updateMatrix();parts.push([o.matrix,c])}
+function merge(){let inst=new T.InstancedMesh(cube,mat,parts.length);parts.forEach(([m,c],i)=>{inst.setMatrixAt(i,m);inst.setColorAt(i,new T.Color(c))});group.add(inst)}
+function link(){
+for(let z of [-3400,-2900]){
+ let a=-.245,mid=new V(-2356+(z+4200)*(-.249),14,z),p=(x,y,s)=>new V(x,y,s).applyAxisAngle(new V(0,1,0),a).add(mid)
+ for(let d of [-1,1]){
+ for(let s of [-1,1]){
+ beam(p(d*22,-14,6*s),p(d*2,105,1*s),3.2,0xada4a4,3.4)
+ for(let j=0;j<21;j++)beam(p(d*17.7,.1,s*(30+j*10.1)),p(d*(2+j*.32),104-j*1.95,s*1.5),.21,0xe2d8c7)
+ }beam(p(d*2,105,0),p(d*2,112,0),2.8,0xe1d5cb);box(...p(d*2,112,0),1,1,1,0xff2411)}
+ beam(p(-7,77,0),p(7,77,0),4,0xc2b9b7)
+}}
+let ground=canvas(2048),gt=texture(ground),plane=new T.Mesh(new T.PlaneGeometry(2400,2400),new T.MeshBasicMaterial({map:gt}));plane.rotation.x=-pi/2;scene.add(plane)
+let wave={value:0}
+plane.material.onBeforeCompile=shader=>{
+ shader.uniforms.uTime=wave
+ shader.fragmentShader='uniform float uTime;\n'+shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+ if(diffuseColor.b-diffuseColor.r>0.07){
+ vec2 p=vMapUv*2400.;
+ float r=.5+.13*sin(5.*p.y+4.*sin(p.x*.67+uTime)+uTime)+.1*sin(4.3*p.x-6.1*p.y+uTime)+.08*sin(7.*p.x+9.2*p.y-uTime)+.18*(fract(sin(dot(floor(p*7.),vec2(12.9898,78.233)))*43758.5453)-.5);
+ float shine=pow(max(0.,dot(normalize(vec2(-.89,.45)),normalize(vMapUv-.5))),16.);
+ diffuseColor.rgb+=vec3(.06,.049,.058)*r+vec3(.52,.28,.16)*shine*pow(r,4.);
+ }`)
+}
+rm.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ float f=pow(max(0.,1.-abs(fract(vMapUv.x*4.)-.5)*2.),1.8);
+ float l=smoothstep(.13,.32,diffuseColor.r);
+ diffuseColor.rgb+=vec3(.16,.09,.072)*f*l+vec3(.035,.025,.035)*smoothstep(.75,1.,fract(vMapUv.x));
+ `)
+}
+function rebuild(x,z){
+if(group){scene.remove(group);group.children.forEach(m=>{if(m.isSprite)return;if(m.isInstancedMesh)m.dispose();else m.geometry.dispose()})}
+cx=x;cz=z;group=new T.Group();scene.add(group);parts=[];quads=batch();wall=batch();roof=batch();local=[]
+let k=2048/2400;ground.setTransform(k,0,0,k,1024-x*k,1024-z*k);paint(ground,'#898081','#535c76','#455641','#c6a781');ground.lineCap='round'
+plane.position.set(x,-.08,z);gt.needsUpdate=true
+if(hypot(x+2550,z+3200)<1400)link()
+edges(near(x,z,4,2),x,z,860,e=>{
+let {t,w,b,n,l,a}=e,p=(f,s,y)=>point(e,f,s).add(new V(0,y,0)),rail=t>=2
+if(hypot(e.x-x,e.z-z)<220||l>260)local.push(e)
+if(rail){
+ beam(p(0,0,-.65),p(1,0,-.65),w,0x989298,1.15)
+ for(let s of [-.8,.8])beam(p(0,s,0),p(1,s,0),.14,0x393944)
+}else{
+ let u=l/23;poly(quads,[p(0,-w/2,0),p(0,w/2,0),p(1,w/2,0),p(1,-w/2,0)],[[0,0],[1,0],[1,u],[0,u]],0xffffff)
+ if(!b){ground.strokeStyle='#4c4851';ground.lineWidth=w;ground.beginPath();ground.moveTo(e.x,e.z);ground.lineTo(e.X,e.Z);ground.stroke()}
+ if(b){beam(p(0,0,-.82),p(1,0,-.82),w+.65,0x8f8585,1.48)
+ for(let s of [-1,1]){beam(p(0,s*w/2,.32),p(1,s*w/2,.32),.36,0xb8aca7,.68);beam(p(0,s*w/2,.81),p(1,s*w/2,.81),.14,0x66606a)}
+ }
+ if((b||t===1)&&l>9)for(let i=9;i<l;i+=34){let s=w/2,f=i/l;beam(p(f,s,0),p(f,s,8),.14,0x414251);beam(p(f,s,8),p(f,s-1.6,8.4),.13,0x343340);if(p(f,s,0).distanceTo(new V(x,0,z))<320)shine(group,p(f,s-2,8.13),4.8);beam(p(f,s-1.5,8.35),p(f,s-2.65,8.35),.35,0xffde86,.18)}
+}
+if(b||t===3)for(let i=0;i<l;i+=32){let v=p(i/l,0,0);box(v.x,v.y/2-.8,v.z,2.4,v.y,2.4,0x928788,a)}
+})
+for(let i of near(x,z,3,0)){
+ let [h,s,v]=B[i],d=hypot(v[0]-x,v[1]-z);if(d>(h>40?810:480)||v.length<6)continue
+ if(v[0]===-594&&v[1]===8647)continue
+ let pts=[],color=[0xffeace,0xe3d9d9,0xf5ded4,0xb3bdd0,0xe6c0ad][i%5]
+ for(let j=0;j<v.length;j+=2){
+ let u=(j+2)%v.length,X=v[j],Z=v[j+1],U=v[u],L=v[u+1],w=hypot(X-U,Z-L);if(!w)continue
+ pts.push(new T.Vector2(X,Z));let m=max(1,round(w/3))/4,q=max(1,round(h/3.2))/4
+ poly(wall,[[X,0,Z],[U,0,L],[U,h,L],[X,h,Z]],[[0,0],[m,0],[m,q],[0,q]],color)
+ }
+ if(pts.length>2)for(let tri of T.ShapeUtils.triangulateShape(pts,[]))poly(roof,tri.map(j=>[pts[j].x,h,pts[j].y]),null,0x9a9090)
+}
+if(hypot(x+573,z-8639)<800){
+ let p=(u,h,s)=>new V(u,h,s).applyAxisAngle(new V(0,1,0),.65).add(new V(-573,0,8639))
+ for(let d of [-1,1]){box(...p(d*11,10,0),11,20,12,0xc49358,.65);for(let s of [-1,1])box(...p(d*15,12,s*6),3,24,3,0xeabc7e,.65)}
+ for(let i=0;i<22;i++){let u=(i-10.5)/2,y=11+Math.sqrt(31-u*u);box(...p(u,(23+y)/2,0),.54,23-y,12,0xd4a263,.65)}box(...p(0,24,0),35,2,14,0xf3cc8c,.65)
+}
+finish(quads,rm);finish(wall,fm);finish(roof,solid);merge()
+pins=[...near(x,z,2,1)].map(i=>P[i]).filter(p=>p[2]!=='Building')
+}
+const {BoxGeometry,Vector3}=T;
+
+
+const _tempNormal = new Vector3();
+
+function getUv( faceDirVector, normal, uvAxis, projectionAxis, radius, sideLength ) {
+
+	const totArcLength = 2 * Math.PI * radius / 4;
+
+	// length of the planes between the arcs on each axis
+	const centerLength = Math.max( sideLength - 2 * radius, 0 );
+	const halfArc = Math.PI / 4;
+
+	// Get the vector projected onto the Y plane
+	_tempNormal.copy( normal );
+	_tempNormal[ projectionAxis ] = 0;
+	_tempNormal.normalize();
+
+	// total amount of UV space alloted to a single arc
+	const arcUvRatio = 0.5 * totArcLength / ( totArcLength + centerLength );
+
+	// the distance along one arc the point is at
+	const arcAngleRatio = 1.0 - ( _tempNormal.angleTo( faceDirVector ) / halfArc );
+
+	if ( Math.sign( _tempNormal[ uvAxis ] ) === 1 ) {
+
+		return arcAngleRatio * arcUvRatio;
+
+	} else {
+
+		// total amount of UV space alloted to the plane between the arcs
+		const lenUv = centerLength / ( totArcLength + centerLength );
+		return lenUv + arcUvRatio + arcUvRatio * ( 1.0 - arcAngleRatio );
+
+	}
+
+}
+
+class RoundedBoxGeometry extends BoxGeometry {
+
+	constructor( width = 1, height = 1, depth = 1, segments = 2, radius = 0.1 ) {
+
+		// ensure segments is odd so we have a plane connecting the rounded corners
+		segments = segments * 2 + 1;
+
+		// ensure radius isn't bigger than shortest side
+		radius = Math.min( width / 2, height / 2, depth / 2, radius );
+
+		super( 1, 1, 1, segments, segments, segments );
+
+		// if we just have one segment we're the same as a regular box
+		if ( segments === 1 ) return;
+
+		const geometry2 = this.toNonIndexed();
+
+		this.index = null;
+		this.attributes.position = geometry2.attributes.position;
+		this.attributes.normal = geometry2.attributes.normal;
+		this.attributes.uv = geometry2.attributes.uv;
+
+		//
+
+		const position = new Vector3();
+		const normal = new Vector3();
+
+		const box = new Vector3( width, height, depth ).divideScalar( 2 ).subScalar( radius );
+
+		const positions = this.attributes.position.array;
+		const normals = this.attributes.normal.array;
+		const uvs = this.attributes.uv.array;
+
+		const faceTris = positions.length / 6;
+		const faceDirVector = new Vector3();
+		const halfSegmentSize = 0.5 / segments;
+
+		for ( let i = 0, j = 0; i < positions.length; i += 3, j += 2 ) {
+
+			position.fromArray( positions, i );
+			normal.copy( position );
+			normal.x -= Math.sign( normal.x ) * halfSegmentSize;
+			normal.y -= Math.sign( normal.y ) * halfSegmentSize;
+			normal.z -= Math.sign( normal.z ) * halfSegmentSize;
+			normal.normalize();
+
+			positions[ i + 0 ] = box.x * Math.sign( position.x ) + normal.x * radius;
+			positions[ i + 1 ] = box.y * Math.sign( position.y ) + normal.y * radius;
+			positions[ i + 2 ] = box.z * Math.sign( position.z ) + normal.z * radius;
+
+			normals[ i + 0 ] = normal.x;
+			normals[ i + 1 ] = normal.y;
+			normals[ i + 2 ] = normal.z;
+
+			const side = Math.floor( i / faceTris );
+
+			switch ( side ) {
+
+				case 0: // right
+
+					// generate UVs along Z then Y
+					faceDirVector.set( 1, 0, 0 );
+					uvs[ j + 0 ] = getUv( faceDirVector, normal, 'z', 'y', radius, depth );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'z', radius, height );
+					break;
+
+				case 1: // left
+
+					// generate UVs along Z then Y
+					faceDirVector.set( - 1, 0, 0 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'z', 'y', radius, depth );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'z', radius, height );
+					break;
+
+				case 2: // top
+
+					// generate UVs along X then Z
+					faceDirVector.set( 0, 1, 0 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'z', radius, width );
+					uvs[ j + 1 ] = getUv( faceDirVector, normal, 'z', 'x', radius, depth );
+					break;
+
+				case 3: // bottom
+
+					// generate UVs along X then Z
+					faceDirVector.set( 0, - 1, 0 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'z', radius, width );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'z', 'x', radius, depth );
+					break;
+
+				case 4: // front
+
+					// generate UVs along X then Y
+					faceDirVector.set( 0, 0, 1 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'y', radius, width );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'x', radius, height );
+					break;
+
+				case 5: // back
+
+					// generate UVs along X then Y
+					faceDirVector.set( 0, 0, - 1 );
+					uvs[ j + 0 ] = getUv( faceDirVector, normal, 'x', 'y', radius, width );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'x', radius, height );
+					break;
+
+			}
+
+		}
+
+	}
+
+}
+
+
+let glow=canvas(128),grad=glow.createRadialGradient(64,64,0,64,64,64)
+for(let [n,c] of [[0,'#ffffff'],[.09,'#ffffffe8'],[.21,'#ffefc650'],[.55,'#ffe5c117'],[1,'#ffe5c100']])grad.addColorStop(n,c)
+glow.fillStyle=grad;glow.fillRect(0,0,128,128)
+let gtLight=texture(glow),light=new T.SpriteMaterial({map:gtLight,blending:T.AdditiveBlending,depthWrite:false,color:0xffc875})
+function shine(g,p,size,m=light){let a=new T.Sprite(m);a.position.copy(p);a.scale.set(size,size,1);g.add(a)}
+function carMaterial(c){return new T.MeshPhongMaterial({color:c,shininess:55,specular:0x655459})}
+function vehicle(type,c){
+let g=new T.Group();scene.add(g)
+let add=(x,y,z,w,h,l,color,bright=false)=>{let m=new T.Mesh(type===4?new RoundedBoxGeometry(w,h,l,3,min(.19,w*.25,h*.35,l*.25)):cube,bright?new T.MeshBasicMaterial({color}):carMaterial(color));m.position.set(x,y,z);if(type!==4)m.scale.set(w,h,l);g.add(m);return m}
+if(type===3){add(0,1,0,.46,.66,.29,c);add(0,1.54,0,.26,.38,.27,0x885637);for(let s of [-1,1])add(s*.12,.36,0,.16,.72,.19,0x303043);return g}
+if(type===2||type===1){let l=type===2?16:9;add(0,1.66,0,2.58,2.94,l,c);add(0,2.22,0,2.63,1.16,l+.05,0x27273a);add(0,1.39,0,2.64,.23,l+.09,0xffb22e)
+for(let i=1;i<l;i+=1.6)add(0,2.22,i-l/2,2.67,1.21,.12,c)
+for(let s of [-1,1])add(s*.97,.76,-l/2-.1,.39,.22,.11,0xfff0c3,true);return g}
+let taxi=type===4,trim=taxi?0xffb218:c
+add(0,.68,0,1.82,.8,4.45,c);add(0,1.03,.02,1.76,.17,4.2,c)
+let glass=new T.CylinderGeometry(1,1.25,.71,4,1,false,pi/4);glass.scale(.99,1,1.52);let wind=new T.Mesh(glass,carMaterial(0x252439));wind.position.set(0,1.42,.23);g.add(wind)
+add(0,1.8,.23,1.49,.12,2.24,trim)
+for(let s of [-1,1]){
+ add(s*.802,1.4,.12,.08,.76,.12,trim).rotation.z=s*.215
+ add(s*.785,1.43,1.43,.135,.78,.135,trim).rotation.x=-.37
+ add(s*.946,1.25,-.83,.21,.125,.23,c)
+ for(let d of [-1,1]){let wheel=new T.Mesh(new T.CylinderGeometry(.37,.37,.26,20),carMaterial(0x101018));wheel.position.set(.814*s,.39,d*1.45);wheel.rotation.z=pi/2;g.add(wheel)}
+ add(s*.64,.86,2.24,.46,.19,.065,0xff3626,true);add(s*.68,.81,-2.24,.4,.2,.075,0xffefcb,true)
+ add(s*.64,.84,2.28,.31,.044,.02,0xffaa7f,true)
+}add(0,.46,2.25,1.85,.09,.12,0xd4cac3);add(0,.86,2.25,.71,.23,.04,0xfcb920,true)
+if(taxi)for(let [y,z,w,h,txt] of [[2.02,.25,.8,.3,'TAXI'],[.86,2.28,.68,.21,'MH 01  7236']]){
+let ctx=canvas(256,80);ctx.fillStyle='#ffbc25';ctx.fillRect(0,0,256,80);ctx.fillStyle='#201522';ctx.textAlign='center';ctx.font='bold '+(y>1?68:40)+'px Arial';ctx.fillText(txt,128,y>1?65:54);let badge=add(0,y,z,w,h,y>1?.27:.05,0xffffff,true);badge.material.map=texture(ctx)}
+if(taxi){
+ let red=light.clone();red.color.set(0xff2d12)
+ for(let d of [-1,1])shine(g,new V(d*.65,.85,2.32),1.28,red)
+ add(0,.58,2.24,1.74,.036,.025,0xc6afa0)
+ add(0,1.14,1.61,1.62,.055,.05,0xb99b76)
+ add(0,1.11,1.79,1.72,.05,.74,c)
+ add(0,1.56,1.455,1.41,.03,.04,0x443b47)
+ for(let j=0;j<7;j++)add(0,1.23+j*.072,1.519-j*.027,1.41-j*.035,.007,.014,0x483745)
+}
+let shadow=new T.Mesh(new T.PlaneGeometry(2.12,4.8),new T.MeshBasicMaterial({color:0x080617,transparent:true,opacity:.56}));shadow.rotation.x=-pi/2;shadow.position.y=.035;g.add(shadow)
+return g}
+const car=vehicle(4,0x171623)
+for(let i=0;i<44;i++){let t=i<4?2:i<8?1:0;traffic.push({g:vehicle(t,t===2?0xd3d2cc:t===1?0xd83028:[0xfdf7ed,0x778aa3,0x2e3440,0x955047][i%4]),t,i})}
+for(let i=0;i<66;i++)people.push({g:vehicle(3,[0xea904d,0x504699,0x25716f,0xfbdfbb,0x9f2949][i%5]),i,t:3})
+let player,speed=0,turn=0,cruise=false,miles=0,heading=0,view=0,orbit=0,tilt=0,target=null,show=true
+function populate(){
+for(let obj of [...traffic,...people]){
+ let {t,i,g}=obj,all=local.filter(e=>t===2?e.t>=2:e.t<2&&(t===3?!e.b&&e.l>8:t===1?e.w>=9&&!e.b:e.w>=5))
+ g.visible=!!all.length;obj.e=null;if(!all.length)continue
+ let e=all[(i*73+5)%all.length];if(!e.o&&i%2&&t!==2)e=edge(e.i,e.j+2,-1)
+ Object.assign(obj,{e,f:((i*.618+.1)%1),s:t===3?(e.w/2+.86):t===2?0:e.o?(i%3-1)*e.w*.25:e.w*.24,v:t===2?15:t===3?.75+i%4*.21:6+i%10})
+}}
+let fly=null
+function flight(){
+ if(fly){let p=fly;fly=null;jump(p.x,p.z);return}
+ fly=car.position.clone();fly.y=125;orbit=0;tilt=.57;speed=turn=0;cruise=false;$('fly').textContent='Land · G'
+}
+$('fly').onclick=flight
+function jump(x,z,name){
+ fly=null;$('fly').textContent='Fly · G'
+ player=nearest(x,z);if(!player)throw Error('No road nearby')
+ speed=turn=orbit=tilt=0;cruise=false;heading=player.e.a;target=name?[x,z,'Selected',name]:null
+ let p=point(player.e,player.f);rebuild(p.x,p.z);populate();$('panel').close();$('drive').textContent='Drive ▶'
+}
+function wrap(a){return atan2(sin(a),cos(a))}
+function advance(obj,dist,primary){
+ let e=obj.e;obj.f+=dist/e.l
+ for(let count=0;obj.f>=1&&count<15;count++){
+ let rest=(obj.f-1)*e.l
+ if(obj.t===3){obj.f=0;break}
+ let a=obj.t===2?[]:(nodes.get(key(e.X,e.Z))?.a||[]).map(k=>edge(...k)).filter(o=>o.X!==e.x||o.Z!==e.z)
+ if(obj.t===2){let j=e.j+2*e.d;if(j+2*e.d< R[e.i][5].length&&j+2*e.d>=0){let n=edge(e.i,j,e.d);if(n.l)a=[n]}}
+ if(a.length){
+ let aim=primary&&turn&&a.length>1?turn*1.57:0;a.sort((l,r)=>abs(wrap(l.a-e.a-aim))-abs(wrap(r.a-e.a-aim)))
+ if(primary&&a.length>1)turn=0;e=a[0]
+ }else e=edge(e.i,e.j+2*e.d,-e.d)
+ obj.e=e;obj.f=rest/e.l
+ }}
+const spots=[[-2456,-3750,'Bandra–Worli Sea Link'],[-573,8639,'Gateway of India'],[-870,8553,'Leopold Cafe'],[-1826,7614,'Marine Drive'],[-492,6653,'CSMT'],[319,-1924,'Dadar'],[23,-6086,'Bandra'],[2709,-7430,'BKC'],[4062,-12011,'Marol Naka Metro'],[676,-13250,'Andheri'],[-1973,-14422,'Versova'],[7199,-9486,'Ghatkopar'],[1828,-25358,'Borivali']]
+const panel=$('panel'),q=$('query'),atlas=$('atlas'),ac=atlas.getContext('2d'),mc=$('mini').getContext('2d')
+function results(){let s=q.value.toLowerCase().trim(),items=spots.map(([x,z,n])=>[x,z,'Drive',n])
+if(s)items=items.concat(P).filter(p=>(p[3]+' '+(p[4]||'')).toLowerCase().includes(s)).sort((a,b)=>a[3].length-b[3].length)
+$('results').replaceChildren();for(let [x,z,k,n,m] of items.slice(0,75)){let b=document.createElement('button');b.textContent=n+(m&&m!==n?'  /  '+m:'')+'   ·   '+k;b.onclick=()=>jump(x,z,n);$('results').append(b)}
+if(!items.length)$('results').textContent='No match in this extract.'}
+q.oninput=results
+function map(){if(panel.open)return panel.close();panel.showModal();q.value='';results();q.focus()
+ac.drawImage(base.canvas,0,0,600,1152);ac.font='bold 23px Arial';for(let [x,z,n] of spots){let u=px(x)*600/2048,v=pz(z)*600/2048;ac.fillStyle='#ffc351';ac.fillRect(u-5,v-5,10,10);if(!['Leopold Cafe','Marine Drive','Versova','Marol Naka Metro','BKC'].includes(n)){ac.fillStyle='white';ac.fillText(n,u+10,v-4)}}
+ac.beginPath();ac.arc(px(car.position.x)*600/2048,pz(car.position.z)*600/2048,12,0,2*pi);ac.fillStyle='#54ffd8';ac.fill()}
+atlas.onclick=e=>{let r=atlas.getBoundingClientRect();jump((e.clientX-r.left)/r.width*25100-8800,(e.clientY-r.top)/r.height*48200-34300)}
+$('closeMap').onclick=()=>panel.close();$('mapBtn').onclick=$('mini').onclick=map
+let ctx,engine,gain,sound=false
+function toggle(){sound=!sound;if(!ctx){ctx=new AudioContext();engine=ctx.createOscillator();engine.type='triangle';gain=ctx.createGain();gain.gain.value=.035;engine.connect(gain).connect(ctx.destination);engine.start()
+let buf=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),arr=buf.getChannelData(0),r=0;for(let i=0;i<arr.length;i++){r=r*.93+(Math.random()-.5)*.017;arr[i]=r}let noise=ctx.createBufferSource();noise.buffer=buf;noise.loop=true;noise.connect(ctx.destination);noise.start()}
+$('audio').textContent=sound?'Sound on':'Sound off';if(sound){ctx.resume();$('song').volume=.28;$('song').play()}else{ctx.suspend();$('song').pause()}}
+function horn(){if(!sound)toggle();for(let hz of [392,494]){let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=hz;g.gain.value=.07;g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.48);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.5)}}
+$('audio').onclick=toggle;$('cam').onclick=()=>view=(view+1)%3;$('tags').onclick=()=>show=!show
+$('drive').onclick=()=>{if(fly)return flight();cruise=!cruise;if(!cruise)speed=0}
+$('left').onclick=()=>turn=1;$('right').onclick=()=>turn=-1;$('stop').onclick=()=>{speed=0;cruise=false}
+const keys={};window.onkeydown=e=>{if(panel.open)return;let k=e.key.toLowerCase();keys[k]=1;if(e.repeat)return
+if(k==='g')flight();if(fly&&['a','d','arrowleft','arrowright',' '].includes(k)){e.preventDefault();return}if(k==='a'||k==='arrowleft')turn=1;if(k==='d'||k==='arrowright')turn=-1
+if(k===' ') {e.preventDefault();$('drive').click()}
+if(k==='f'||k==='escape')$('ui').hidden=k==='f'&&!$('ui').hidden
+if(k==='h')horn();if(k==='c')$('cam').click();if(k==='l')$('tags').click();if(k==='m'){e.preventDefault();map()}}
+window.onkeyup=e=>keys[e.key.toLowerCase()]=0;window.onblur=()=>{for(let k in keys)keys[k]=0}
+let dragging=false;renderer.domElement.onpointerdown=e=>{dragging=true;renderer.domElement.setPointerCapture(e.pointerId)}
+renderer.domElement.onpointermove=e=>{if(dragging){orbit-=e.movementX*.006;tilt=min(.98,max(-.15,tilt+e.movementY*.004))}}
+window.onpointerup=()=>dragging=false
+const guide=$('hint').innerHTML;function hud(p,e){
+$('road').textContent=e.n||'Mumbai · Local street';$('speed').textContent=round(speed*3.6);$('trip').textContent=(miles/1000).toFixed(2)+' KM';$('mode').textContent=turn===1?'↰ Next left':turn===-1?'Next right ↱':cruise?'Cruise':'Guided drive';$('drive').textContent=cruise?'Pause Ⅱ':'Drive ▶'
+$('coords').textContent=(19-p.z/110700).toFixed(5)+'° N　'+(72.84+p.x/105300).toFixed(5)+'° E'
+if(fly){$('road').textContent='Free flight';$('speed').textContent=round(p.y);$('unit').textContent='m';$('mode').textContent='Q / E　Altitude';$('drive').textContent='Land';$('hint').textContent='WASD to fly　 ·　 Drag to look　 ·　 Shift for speed　 ·　 G to land'}
+ else{$('unit').textContent='km/h';$('hint').innerHTML=guide}
+ mc.save();mc.translate(200,200);mc.rotate(heading+pi+(fly?orbit:0));mc.scale(5,5);mc.drawImage(base.canvas,-px(p.x),-pz(p.z));mc.restore()
+mc.fillStyle='#ffbd36';mc.beginPath();mc.moveTo(200,172);mc.lineTo(221,225);mc.lineTo(200,215);mc.lineTo(179,225);mc.closePath();mc.fill();mc.lineWidth=4;mc.strokeStyle='white';mc.stroke()
+$('labels').replaceChildren();if(!show)return
+let used=[],dist=q=>hypot(p.x-q[0],p.z-q[1])
+for(let q of (target?[target,...pins]:pins).filter(q=>dist(q)<310).sort((a,b)=>(a===target?-999:dist(a))-(b===target?-999:dist(b)))){
+ let v=new V(q[0],7+dist(q)*.07,q[1]).project(camera);if(v.z>=1||v.z<0||abs(v.x)>.78||abs(v.y)>.49)continue
+ let x=(1+v.x)*innerWidth/2,y=(1-v.y)*innerHeight/2
+ if(used.some(([a,b])=>abs(a-x)<240&&abs(b-y)<50))continue;used.push([x,y]);let el=document.createElement('div');el.style.left=x+'px';el.style.top=y+'px';el.textContent=q[3].slice(0,38)+'  ·  '+round(dist(q))+' m';$('labels').append(el);if(used.length===4)break
+}}
+let last=performance.now(),refresh=0
+function loop(now){
+ wave.value=now*.001;let dt=min(.1,(now-last)/1000);last=now;if(panel.open){requestAnimationFrame(loop);return}
+ if(fly){speed=0}else if(keys.s||keys.arrowdown){cruise=false;speed=max(0,speed-dt*18)}else if(keys.w||keys.arrowup)speed=min(31,speed+dt*7);else if(cruise)speed+=min(dt*5,1)*(14-speed);else speed=max(0,speed-dt*1.4)
+ if(engine)engine.frequency.value=48+speed*3
+ miles+=speed*dt;advance(player,speed*dt,true)
+ let e=player.e,p=point(e,player.f,e.o?e.w*.125:e.w*.19)
+ if(fly){
+ let a=heading+orbit,u=(keys.w||keys.arrowup||0)-(keys.s||keys.arrowdown||0),v=(keys.a||keys.arrowleft||0)-(keys.d||keys.arrowright||0),r=(keys.shift?175:48)*dt
+ fly.x=min(16200,max(-8700,fly.x+r*(sin(a)*u+cos(a)*v)));fly.z=min(13800,max(-34200,fly.z+r*(cos(a)*u-sin(a)*v)));fly.y=min(570,max(5,fly.y+r*((keys.e||0)-(keys.q||0))));p=fly
+ }
+ if(hypot(p.x-cx,p.z-cz)>140){rebuild(p.x,p.z);populate()}
+ heading+=wrap(e.a-heading)*min(1,dt*6)
+ car.position.copy(p);car.rotation.y=heading+pi;car.visible=!fly&&view!==1
+ for(let o of [...people,...traffic])if(o.e){advance(o,dt*o.v,false);let v=point(o.e,o.f,o.s);o.g.visible=v.distanceTo(p)>(o.t===3?1:5)&&v.distanceTo(p)<580;o.g.position.copy(v);o.g.rotation.y=o.e.a+pi}
+ let a=heading+orbit,dir=new V(sin(a),0,cos(a)),len=[9.9,0,75][view],height=[3.6,1.73,94][view]
+ camera.position.copy(p).addScaledVector(dir,-len*cos(tilt));camera.position.y+=height+len*sin(tilt)
+ camera.lookAt(p.clone().addScaledVector(dir,view===2?8:13).add(new V(0,view===1?1.6-tilt*10:2.1,0)));if(fly){camera.position.copy(p);camera.lookAt(p.clone().addScaledVector(dir,cos(tilt)).add(new V(0,-sin(tilt),0)))}
+ sky.position.copy(camera.position);renderer.render(scene,camera)
+ if(now>=refresh){hud(p,e);refresh=now+80}requestAnimationFrame(loop)}
+jump(...spots[0].slice(0,2));loop(performance.now());$('load').remove()
+}
+main().catch(e=>{$('load').textContent='Open in Chrome or Edge with WebGL 2 enabled. '+e.message.slice(0,100);console.error(e)})
+
+</script></html>
