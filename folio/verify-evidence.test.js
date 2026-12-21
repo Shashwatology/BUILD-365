@@ -1,0 +1,10 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {validate}=require('./verify-evidence');
+const fixture=()=>({schema:'folio-evidence-v1',query:'solar',mode:'lexical',created:'2026-12-10T00:00:00Z',sources:[{citation:1,title:'Sample',page:7,passage:1,excerpt:'Solar panels',sourceText:'Solar panels generate electricity.'}]});
+test('valid bundle',()=>assert.deepEqual(validate(fixture()),[]));
+test('rejects modified excerpt',()=>{const b=fixture();b.sources[0].excerpt='Wind turbines';assert.match(validate(b).join(),/verbatim/)});
+test('rejects duplicate citation',()=>{const b=fixture();b.sources.push({...b.sources[0]});assert.match(validate(b).join(),/duplicate/)});
+test('rejects invalid page',()=>{const b=fixture();b.sources[0].page=0;assert.match(validate(b).join(),/page/)});
+test('rejects missing sources and null',()=>{assert.ok(validate(null).length);assert.ok(validate({...fixture(),sources:[]}).length)});
+test('accepts null page for text documents',()=>{const b=fixture();b.sources[0].page=null;assert.deepEqual(validate(b),[])});
+test('accepts ordered nonadjacent extracted sentences',()=>{const b=fixture();b.sources[0].sourceText='Solar panels work. Unrelated sentence. Solar panels last.';b.sources[0].excerpt='Solar panels work. Solar panels last.';assert.deepEqual(validate(b),[])});
+test('validates actual engine export',()=>{const E=require('./evidence'),R=require('./engine');const r=R.answer([{id:'x',title:'Sample',text:'Solar panels work. Unrelated sentence. Solar panels last.'}],'solar panels');assert.deepEqual(validate(E.bundle('solar panels','lexical',r)),[])});
