@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Folio — Research workspace</title>
+<meta name="description" content="A local evidence-first workspace for searching research documents and auditing citations.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+<aside>
+<div class="brand"><span class="mark" aria-hidden="true">◈</span><div>folio<span class="dot">.</span><small>RESEARCH WORKSPACE</small></div></div>
+<button id="new" class="new">＋ New question</button>
+<div class="side-label">YOUR LIBRARY · DEMO INCLUDED <span id="count">0</span></div>
+<div id="docs"></div>
+<button id="add" class="outline">＋ Add text source</button>
+<label class="outline upload">↑ Upload PDF / TXT / MD<input id="file" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" multiple></label>
+<small id="uploadStatus" role="status" aria-live="polite"></small>
+<div class="side-footer"><span class="signal"></span> Local workspace <small>Text stays in browser storage. PDFs are parsed by your local server.</small><button id="reset" class="subtle">Restore demo library</button></div>
+</aside>
+<main>
+<header><div><span class="eyebrow">BUILD / 365</span><span class="slash">/</span> FOLIO</div><span class="pill"><span class="signal"></span> Evidence mode</span></header>
+<section class="hero">
+<div class="kicker">YOUR THINKING, WITH SOURCES.</div>
+<h1>Make sense of<br> <em>what you know.</em></h1>
+<p>Ask a question across your research library. Every result points back to the original evidence.</p>
+<form id="ask">
+<label for="question" class="sr">Research question</label>
+<textarea id="question" rows="2" placeholder="What would you like to investigate?" required maxlength="1000"></textarea>
+<div class="form-foot"><label for="mode">Retrieval <select id="mode"><option value="hybrid">Hybrid · synonyms</option><option value="semantic">Neural · local model (optional)</option><option value="lexical">BM25 · exact terms</option></select></label><label title="Require all non-stopword query terms or recognized synonyms in each result"><input type="checkbox" id="strict"> Strict evidence</label><button type="submit">Find evidence ↗</button></div>
+</form>
+<div class="suggestions"><span>TRY ASKING</span><button data-q="How does retrieval augmented generation work?">How does RAG work?</button><button data-q="What are the limitations of BM25?">BM25 limitations</button><button data-q="How can I evaluate retrieval quality?">Retrieval evaluation</button></div>
+</section>
+<section id="results" aria-live="polite" hidden></section>
+<section class="hero" aria-labelledby="auditHeading"><h2 id="auditHeading">Audit an evidence bundle</h2><p>Check exported JSON for internal consistency. This does not verify factual accuracy or original PDF authenticity.</p><label class="outline upload">Choose evidence JSON<input id="auditFile" type="file" accept=".json,application/json"></label><pre id="auditResult" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere">No bundle selected.</pre></section>
+<footer>FOLIO / 01 <span>Extractive retrieval · BM25 + vocabulary fusion + optional neural · No API key required</span></footer>
+</main></div>
+<dialog id="dialog"><form id="sourceForm"><h2>Add a source</h2><label>Title<input id="title" required maxlength="120" placeholder="Research notes"></label><label>Text<textarea id="content" required maxlength="150000" rows="8" placeholder="Paste your source material here…"></textarea></label><div class="actions"><button type="button" class="outline" id="cancel">Cancel</button><button type="submit">Add to library</button></div></form></dialog>
+<script src="engine.js"></script><script src="evidence.js"></script><script src="app.js"></script><script src="verify-evidence.js"></script><script src="audit.js"></script><script src="audit-ui.js"></script>
+</body></html>
